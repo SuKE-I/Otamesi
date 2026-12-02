@@ -1,1 +1,159 @@
-# Otamesi
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>シンプルジャンプゲーム</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background-color: #f0f4f8;
+      font-family: sans-serif;
+      user-select: none;
+    }
+    canvas {
+      background-color: #ffffff;
+      border-bottom: 4px solid #333;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      max-width: 100%;
+    }
+    p {
+      color: #555;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="gameCanvas" width="600" height="250"></canvas>
+  <p>スペースキー または 画面タップ・クリック でジャンプ！</p>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // ゲームの状態
+    let score = 0;
+    let isGameOver = false;
+    let gameSpeed = 5;
+
+    // プレイヤー（青い四角）
+    const player = {
+      x: 50,
+      y: 200,
+      width: 30,
+      height: 30,
+      dy: 0,
+      jumpPower: -11,
+      gravity: 0.5,
+      isGrounded: true
+    };
+
+    // 障害物（赤い四角）
+    let obstacle = {
+      x: 600,
+      y: 210,
+      width: 20,
+      height: 40
+    };
+
+    // ジャンプ・リスタート処理
+    function handleInput() {
+      if (isGameOver) {
+        // リスタート
+        isGameOver = false;
+        score = 0;
+        gameSpeed = 5;
+        obstacle.x = 600;
+        player.y = 220;
+        player.dy = 0;
+        loop();
+      } else if (player.isGrounded) {
+        // ジャンプ
+        player.dy = player.jumpPower;
+        player.isGrounded = false;
+      }
+    }
+
+    // キーボードとクリック・タップのイベント登録
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") handleInput();
+    });
+    canvas.addEventListener("pointerdown", handleInput);
+
+    // メインループ
+    function loop() {
+      if (isGameOver) return;
+
+      // 画面クリア
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // プレイヤーの重力計算
+      player.dy += player.gravity;
+      player.y += player.dy;
+
+      // 地面との接地判定（キャンバス高さ250 - プレイヤー高さ30 = 220）
+      if (player.y >= 220) {
+        player.y = 220;
+        player.dy = 0;
+        player.isGrounded = true;
+      }
+
+      // 障害物の移動
+      obstacle.x -= gameSpeed;
+      if (obstacle.x + obstacle.width < 0) {
+        obstacle.x = 600 + Math.random() * 200; // ランダムな間隔で再出現
+        score++;
+        gameSpeed += 0.2; // 少しずつ速くする
+      }
+
+      // 当たり判定
+      if (
+        player.x < obstacle.x + obstacle.width &&
+        player.x + player.width > obstacle.x &&
+        player.y < obstacle.y + obstacle.height &&
+        player.y + player.height > obstacle.y
+      ) {
+        isGameOver = true;
+      }
+
+      // プレイヤー描画
+      ctx.fillStyle = "#3b82f6";
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+
+      // 障害物描画
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+
+      // スコア描画
+      ctx.fillStyle = "#333";
+      ctx.font = "bold 20px sans-serif";
+      ctx.fillText("SCORE: " + score, 20, 35);
+
+      // ゲームオーバー表示
+      if (isGameOver) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 30px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("GAME OVER", canvas.width / 2, 115);
+        ctx.font = "16px sans-serif";
+        ctx.fillText("スペースキー または タップ でリスタート", canvas.width / 2, 150);
+        ctx.textAlign = "left";
+        return;
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    // ゲーム開始
+    loop();
+  </script>
+</body>
+</html>
