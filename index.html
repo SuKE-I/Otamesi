@@ -3,157 +3,513 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>シンプルジャンプゲーム</title>
+  <title>カードパック開封シミュレーター</title>
   <style>
+    /* =========================================
+       1. 全体のレイアウト・デザイン（CSS）
+       ========================================= */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
     body {
       margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+      color: #fff;
+      font-family: sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 画面コンテナ */
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      padding: 20px;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* 共通ボタン */
+    .btn {
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #0f172a;
+      background: #facc15;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(250, 204, 21, 0.4);
+      margin: 6px;
+    }
+    .btn:hover {
+      background: #fde047;
+    }
+    .btn-secondary {
+      background: #38bdf8;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.4);
+    }
+    .btn-secondary:hover {
+      background: #7dd3fc;
+    }
+
+    /* --- 画面1: パック開封画面 --- */
+    .pack-container {
+      position: relative;
+      width: 260px;
+      height: 400px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      height: 100vh;
-      background-color: #f0f4f8;
-      font-family: sans-serif;
-      user-select: none;
+      border: 4px solid #93c5fd;
+      margin-bottom: 20px;
     }
-    canvas {
-      background-color: #ffffff;
-      border-bottom: 4px solid #333;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-      max-width: 100%;
+    .cut-zone {
+      position: absolute;
+      top: 40px;
+      left: 0;
+      width: 100%;
+      height: 40px;
+      border-top: 2px dashed rgba(255, 255, 255, 0.7);
+      border-bottom: 2px dashed rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      cursor: pointer;
     }
-    p {
-      color: #555;
-      margin-top: 15px;
+    .cut-progress {
+      height: 100%;
+      width: 0%;
+      background: rgba(250, 204, 21, 0.6);
+      transition: width 0.05s linear;
+    }
+    .cut-hint {
+      position: absolute;
+      width: 100%;
+      text-align: center;
+      font-size: 14px;
+      font-weight: bold;
+      pointer-events: none;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+
+    /* --- 画面2: カードめくり画面 --- */
+    .card-stack {
+      position: relative;
+      width: 280px;
+      height: 390px;
+      cursor: pointer;
+    }
+    .card {
+      width: 100%;
+      height: 100%;
+      border-radius: 14px;
+      background: #334155;
+      border: 6px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+      box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+      transition: transform 0.2s ease;
+    }
+    .card:active {
+      transform: scale(0.96);
+    }
+    /* レアリティごとの枠色 */
+    .rarity-1 { border-color: #94a3b8; }
+    .rarity-2 { border-color: #38bdf8; box-shadow: 0 0 15px rgba(56, 189, 248, 0.5); }
+    .rarity-3 { border-color: #facc15; box-shadow: 0 0 25px rgba(250, 204, 21, 0.8); }
+    .rarity-4 {
+      border-color: #f472b6;
+      background: linear-gradient(135deg, #4c1d95, #831843);
+      box-shadow: 0 0 35px rgba(244, 114, 182, 1);
+    }
+
+    .card-image-placeholder {
+      width: 100%;
+      height: 220px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    .card-info { text-align: center; }
+    .card-rarity { font-size: 20px; color: #facc15; margin-bottom: 4px; }
+    .card-name { font-size: 22px; font-weight: bold; }
+
+    /* --- 画面3: リザルト画面 --- */
+    .result-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      max-width: 800px;
+      margin-bottom: 24px;
+    }
+    .mini-card {
+      position: relative;
+      width: 120px;
+      height: 170px;
+      border-radius: 8px;
+      background: #334155;
+      border: 3px solid #cbd5e1;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    /* --- 画面4: コレクション（図鑑）画面 --- */
+    .collection-header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .collection-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 720px;
+      max-height: 60vh;
+      overflow-y: auto; /* カードが増えたらスクロールできる */
+      padding: 12px;
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    /* 未所持カードのスタイル */
+    .mini-card.unowned {
+      background: #1e293b;
+      border-color: #334155;
+      color: #64748b;
+      box-shadow: none;
+    }
+    /* 所持枚数バッジ */
+    .count-badge {
+      position: absolute;
+      bottom: -8px;
+      right: -8px;
+      background: #0f172a;
+      color: #facc15;
+      border: 2px solid #facc15;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+    /* NEW! バッジ（初獲得時用） */
+    .new-badge {
+      position: absolute;
+      top: -8px;
+      left: -8px;
+      background: #ef4444;
+      color: #fff;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: bold;
     }
   </style>
 </head>
 <body>
 
-  <canvas id="gameCanvas" width="600" height="250"></canvas>
-  <p>スペースキー または 画面タップ・クリック でジャンプ！</p>
+  <!-- 画面1: パック開封画面 -->
+  <div id="screen-pack" class="screen active">
+    <div class="pack-container" id="pack-box">
+      <div class="cut-zone" id="cut-zone">
+        <div class="cut-progress" id="cut-progress"></div>
+        <div class="cut-hint">👉 右へスワイプして開封！</div>
+      </div>
+      <h2>ORIGINAL PACK</h2>
+      <p>5枚入り</p>
+    </div>
+    <button class="btn btn-secondary" onclick="openCollection()">📖 コレクション図鑑を見る</button>
+  </div>
+
+  <!-- 画面2: カードを1枚ずつめくる画面 -->
+  <div id="screen-cards" class="screen">
+    <p id="card-counter" style="margin-bottom: 12px; color: #94a3b8;">1 / 5 枚目（タップで次へ）</p>
+    <div class="card-stack" id="card-display"></div>
+  </div>
+
+  <!-- 画面3: 開封結果一覧画面 -->
+  <div id="screen-result" class="screen">
+    <h2>獲得したカード</h2>
+    <div class="result-grid" id="result-grid"></div>
+    <div>
+      <button class="btn" id="btn-retry">もう1パック開ける</button>
+      <button class="btn btn-secondary" onclick="openCollection()">📖 図鑑を確認する</button>
+    </div>
+  </div>
+
+  <!-- 画面4: コレクション（図鑑）画面 -->
+  <div id="screen-collection" class="screen">
+    <div class="collection-header">
+      <h2 style="margin: 0 0 6px 0;">カードコレクション</h2>
+      <div id="collection-stats" style="color: #38bdf8; font-weight: bold;">収集率: 0 / 0 種類</div>
+    </div>
+    <div class="collection-grid" id="collection-grid"></div>
+    <button class="btn" onclick="switchScreen('pack')">パック開封に戻る</button>
+  </div>
 
   <script>
-    const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
+    /* =========================================
+       2. カードデータ定義（マスタデータ）
+       ========================================= */
+    const CARD_POOL = [
+      { id: 1, name: "スライム", rarity: 1, image: "" },
+      { id: 2, name: "ゴブリン", rarity: 1, image: "" },
+      { id: 3, name: "ファイアウルフ", rarity: 2, image: "" },
+      { id: 4, name: "アクアナイト", rarity: 2, image: "" },
+      { id: 5, name: "サンダードラゴン", rarity: 3, image: "" },
+      { id: 6, name: "エンシェントフェニックス", rarity: 4, image: "" }
+    ];
 
-    // ゲームの状態
-    let score = 0;
-    let isGameOver = false;
-    let gameSpeed = 5;
+    /* =========================================
+       3. コレクションデータ管理（セーブ＆ロード）
+       ========================================= */
+    const STORAGE_KEY = 'my_card_game_collection_v1';
+    // { [cardId]: 所持枚数 } の形式で保存する（例: { "1": 3, "5": 1 }）
+    let collectionData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
 
-    // プレイヤー（青い四角）
-    const player = {
-      x: 50,
-      y: 200,
-      width: 30,
-      height: 30,
-      dy: 0,
-      jumpPower: -11,
-      gravity: 0.5,
-      isGrounded: true
+    function saveCollection() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(collectionData));
+    }
+
+    // 引いたカードをコレクションに追加し、初獲得(isNew)かどうかを判定する
+    function registerCardsToCollection(cards) {
+      return cards.map(card => {
+        const currentCount = collectionData[card.id] || 0;
+        const isNew = (currentCount === 0);
+        collectionData[card.id] = currentCount + 1;
+        return { ...card, isNew }; // 初獲得フラグを付与して返す
+      });
+    }
+
+    /* =========================================
+       4. ゲームの状態管理（ステート）
+       ========================================= */
+    let drawnCards = [];
+    let currentCardIndex = 0;
+    let isCutting = false;
+    let startX = 0;
+
+    const screens = {
+      pack: document.getElementById('screen-pack'),
+      cards: document.getElementById('screen-cards'),
+      result: document.getElementById('screen-result'),
+      collection: document.getElementById('screen-collection')
     };
+    const cutZone = document.getElementById('cut-zone');
+    const cutProgress = document.getElementById('cut-progress');
+    const cardDisplay = document.getElementById('card-display');
+    const cardCounter = document.getElementById('card-counter');
+    const resultGrid = document.getElementById('result-grid');
+    const collectionGrid = document.getElementById('collection-grid');
+    const collectionStats = document.getElementById('collection-stats');
+    const btnRetry = document.getElementById('btn-retry');
 
-    // 障害物（赤い四角）
-    let obstacle = {
-      x: 600,
-      y: 210,
-      width: 20,
-      height: 40
-    };
+    /* =========================================
+       5. 画面切り替え関数
+       ========================================= */
+    function switchScreen(screenName) {
+      Object.values(screens).forEach(s => s.classList.remove('active'));
+      screens[screenName].classList.add('active');
+    }
 
-    // ジャンプ・リスタート処理
-    function handleInput() {
-      if (isGameOver) {
-        // リスタート
-        isGameOver = false;
-        score = 0;
-        gameSpeed = 5;
-        obstacle.x = 600;
-        player.y = 220;
-        player.dy = 0;
-        loop();
-      } else if (player.isGrounded) {
-        // ジャンプ
-        player.dy = player.jumpPower;
-        player.isGrounded = false;
+    /* =========================================
+       6. ガチャ抽選ロジック
+       ========================================= */
+    function generatePack() {
+      const pack = [];
+      for (let i = 0; i < 5; i++) {
+        const rand = Math.random() * 100;
+        let targetRarity = 1;
+        if (i === 4) {
+          if (rand < 10) targetRarity = 4;
+          else if (rand < 35) targetRarity = 3;
+          else targetRarity = 2;
+        } else {
+          if (rand < 2) targetRarity = 4;
+          else if (rand < 10) targetRarity = 3;
+          else if (rand < 35) targetRarity = 2;
+          else targetRarity = 1;
+        }
+        const candidates = CARD_POOL.filter(c => c.rarity === targetRarity);
+        const selected = candidates[Math.floor(Math.random() * candidates.length)];
+        pack.push(selected);
+      }
+      return pack;
+    }
+
+    /* =========================================
+       7. パック切り裂き操作
+       ========================================= */
+    function startCut(clientX) {
+      isCutting = true;
+      startX = clientX;
+    }
+
+    function moveCut(clientX) {
+      if (!isCutting) return;
+      const rect = cutZone.getBoundingClientRect();
+      const diffX = clientX - startX;
+      let percent = Math.min(Math.max((diffX / (rect.width * 0.7)) * 100, 0), 100);
+      cutProgress.style.width = percent + '%';
+
+      if (percent >= 100) {
+        isCutting = false;
+        openPack();
       }
     }
 
-    // キーボードとクリック・タップのイベント登録
-    window.addEventListener("keydown", (e) => {
-      if (e.code === "Space") handleInput();
+    function endCut() {
+      if (!isCutting) return;
+      isCutting = false;
+      cutProgress.style.width = '0%';
+    }
+
+    cutZone.addEventListener('mousedown', (e) => startCut(e.clientX));
+    window.addEventListener('mousemove', (e) => moveCut(e.clientX));
+    window.addEventListener('mouseup', endCut);
+
+    cutZone.addEventListener('touchstart', (e) => startCut(e.touches[0].clientX));
+    window.addEventListener('touchmove', (e) => moveCut(e.touches[0].clientX));
+    window.addEventListener('touchend', endCut);
+
+    /* =========================================
+       8. パック開封〜カード表示進行
+       ========================================= */
+    function openPack() {
+      const rawPack = generatePack();
+      // 開封した瞬間にコレクションへ登録＆保存
+      drawnCards = registerCardsToCollection(rawPack);
+      saveCollection();
+
+      currentCardIndex = 0;
+      renderCurrentCard();
+      switchScreen('cards');
+    }
+
+    function renderCurrentCard() {
+      const card = drawnCards[currentCardIndex];
+      cardCounter.textContent = `${currentCardIndex + 1} / 5 枚目（タップで次へ）`;
+      const stars = '★'.repeat(card.rarity);
+      const newTag = card.isNew ? `<span style="background:#ef4444; padding:2px 8px; border-radius:4px; font-size:12px; margin-left:8px;">NEW!</span>` : '';
+
+      const imageContent = card.image
+        ? `<img src="${card.image}" alt="${card.name}" style="width:100%; height:220px; object-fit:cover; border-radius:8px;">`
+        : `<div class="card-image-placeholder">画像エリア (${card.name})</div>`;
+
+      cardDisplay.innerHTML = `
+        <div class="card rarity-${card.rarity}">
+          ${imageContent}
+          <div class="card-info">
+            <div class="card-rarity">${stars}${newTag}</div>
+            <div class="card-name">${card.name}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    cardDisplay.addEventListener('click', () => {
+      currentCardIndex++;
+      if (currentCardIndex < drawnCards.length) {
+        renderCurrentCard();
+      } else {
+        renderResult();
+        switchScreen('result');
+      }
     });
-    canvas.addEventListener("pointerdown", handleInput);
 
-    // メインループ
-    function loop() {
-      if (isGameOver) return;
-
-      // 画面クリア
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // プレイヤーの重力計算
-      player.dy += player.gravity;
-      player.y += player.dy;
-
-      // 地面との接地判定（キャンバス高さ250 - プレイヤー高さ30 = 220）
-      if (player.y >= 220) {
-        player.y = 220;
-        player.dy = 0;
-        player.isGrounded = true;
-      }
-
-      // 障害物の移動
-      obstacle.x -= gameSpeed;
-      if (obstacle.x + obstacle.width < 0) {
-        obstacle.x = 600 + Math.random() * 200; // ランダムな間隔で再出現
-        score++;
-        gameSpeed += 0.2; // 少しずつ速くする
-      }
-
-      // 当たり判定
-      if (
-        player.x < obstacle.x + obstacle.width &&
-        player.x + player.width > obstacle.x &&
-        player.y < obstacle.y + obstacle.height &&
-        player.y + player.height > obstacle.y
-      ) {
-        isGameOver = true;
-      }
-
-      // プレイヤー描画
-      ctx.fillStyle = "#3b82f6";
-      ctx.fillRect(player.x, player.y, player.width, player.height);
-
-      // 障害物描画
-      ctx.fillStyle = "#ef4444";
-      ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
-
-      // スコア描画
-      ctx.fillStyle = "#333";
-      ctx.font = "bold 20px sans-serif";
-      ctx.fillText("SCORE: " + score, 20, 35);
-
-      // ゲームオーバー表示
-      if (isGameOver) {
-        ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 30px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("GAME OVER", canvas.width / 2, 115);
-        ctx.font = "16px sans-serif";
-        ctx.fillText("スペースキー または タップ でリスタート", canvas.width / 2, 150);
-        ctx.textAlign = "left";
-        return;
-      }
-
-      requestAnimationFrame(loop);
+    /* =========================================
+       9. リザルト表示＆リセット
+       ========================================= */
+    function renderResult() {
+      resultGrid.innerHTML = drawnCards.map(card => `
+        <div class="mini-card rarity-${card.rarity}">
+          ${card.isNew ? '<div class="new-badge">NEW!</div>' : ''}
+          <div style="color:#facc15;">${'★'.repeat(card.rarity)}</div>
+          <div style="font-weight:bold;">${card.name}</div>
+          <div style="font-size:10px; color:#94a3b8;">No.${String(card.id).padStart(3, '0')}</div>
+        </div>
+      `).join('');
     }
 
-    // ゲーム開始
-    loop();
+    btnRetry.addEventListener('click', () => {
+      cutProgress.style.width = '0%';
+      switchScreen('pack');
+    });
+
+    /* =========================================
+       10. コレクション（図鑑）描画処理
+       ========================================= */
+    function openCollection() {
+      renderCollection();
+      switchScreen('collection');
+    }
+
+    function renderCollection() {
+      let ownedTypes = 0;
+
+      collectionGrid.innerHTML = CARD_POOL.map(card => {
+        const count = collectionData[card.id] || 0;
+        const isOwned = count > 0;
+        if (isOwned) ownedTypes++;
+
+        const cardNo = `No.${String(card.id).padStart(3, '0')}`;
+
+        if (isOwned) {
+          // 所持しているカードの表示
+          const thumb = card.image
+            ? `<img src="${card.image}" alt="${card.name}" style="width:100%; height:70px; object-fit:cover; border-radius:4px;">`
+            : `<div style="width:100%; height:70px; background:rgba(0,0,0,0.3); border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:10px; color:#94a3b8;">画像</div>`;
+
+          return `
+            <div class="mini-card rarity-${card.rarity}">
+              <div style="font-size:10px; color:#94a3b8;">${cardNo}</div>
+              ${thumb}
+              <div style="font-weight:bold; font-size:11px; line-height:1.2;">${card.name}</div>
+              <div style="color:#facc15; font-size:10px;">${'★'.repeat(card.rarity)}</div>
+              <div class="count-badge">×${count}</div>
+            </div>
+          `;
+        } else {
+          // 未所持カードの表示（シルエット枠）
+          return `
+            <div class="mini-card unowned">
+              <div style="font-size:10px;">${cardNo}</div>
+              <div style="font-size:28px; font-weight:bold;">？</div>
+              <div style="font-size:11px;">未獲得</div>
+            </div>
+          `;
+        }
+      }).join('');
+
+      // 収集率の更新
+      collectionStats.textContent = `収集率: ${ownedTypes} / ${CARD_POOL.length} 種類`;
+    }
   </script>
 </body>
 </html>
