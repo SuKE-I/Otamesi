@@ -11,6 +11,7 @@
     * {
       box-sizing: border-box;
       user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
     body {
       margin: 0;
@@ -22,6 +23,7 @@
       justify-content: center;
       align-items: center;
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
     }
 
@@ -61,6 +63,63 @@
     }
     .btn-secondary:hover {
       background: #7dd3fc;
+    }
+
+    /* --- 共通: カード画像 ---
+       画像は「カード完成品」なので、トリミングせず(contain)そのまま表示する。
+       枠側を 5:7 に固定しているので、ほぼ隙間なく収まる。 */
+    .card-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+    /* 画像がない／読み込み失敗時の代替表示 */
+    .card-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: bold;
+      color: #cbd5e1;
+      background: #334155;
+      border: 3px solid #cbd5e1;
+      border-radius: inherit;
+    }
+
+    /* レアリティごとの光彩 */
+    .rarity-SR {
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.7);
+    }
+    .rarity-SAR {
+      box-shadow: 0 0 26px rgba(244, 114, 182, 0.95), 0 0 50px rgba(168, 85, 247, 0.5);
+    }
+
+    /* NEW! バッジ */
+    .new-badge {
+      position: absolute;
+      top: -8px;
+      left: -8px;
+      z-index: 2;
+      background: #ef4444;
+      color: #fff;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: bold;
+    }
+    .new-badge.large {
+      top: -10px;
+      left: -10px;
+      padding: 4px 10px;
+      font-size: 14px;
+      border-radius: 8px;
     }
 
     /* --- 画面1: パック開封画面 --- */
@@ -110,74 +169,46 @@
     /* --- 画面2: カードめくり画面 --- */
     .card-stack {
       position: relative;
-      width: 280px;
-      height: 390px;
+      /* 画面の幅・高さの両方に収まるサイズ（縦横比 5:7 固定） */
+      width: min(300px, 78vw, calc((100dvh - 160px) * 5 / 7));
+      aspect-ratio: 5 / 7;
       cursor: pointer;
     }
-    .card {
+    .card-face {
+      position: relative;
       width: 100%;
       height: 100%;
       border-radius: 14px;
-      background: #334155;
-      border: 6px solid #cbd5e1;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 16px;
-      box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+      animation: cardIn 0.35s ease;
       transition: transform 0.2s ease;
     }
-    .card:active {
-      transform: scale(0.96);
+    .card-face:active {
+      transform: scale(0.97);
     }
-    /* レアリティごとの枠色 */
-    .rarity-1 { border-color: #94a3b8; }
-    .rarity-2 { border-color: #38bdf8; box-shadow: 0 0 15px rgba(56, 189, 248, 0.5); }
-    .rarity-3 { border-color: #facc15; box-shadow: 0 0 25px rgba(250, 204, 21, 0.8); }
-    .rarity-4 {
-      border-color: #f472b6;
-      background: linear-gradient(135deg, #4c1d95, #831843);
-      box-shadow: 0 0 35px rgba(244, 114, 182, 1);
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.92); }
+      to   { opacity: 1; transform: none; }
     }
-
-    .card-image-placeholder {
-      width: 100%;
-      height: 220px;
-      background: rgba(0,0,0,0.3);
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-      color: #94a3b8;
-    }
-    .card-info { text-align: center; }
-    .card-rarity { font-size: 20px; color: #facc15; margin-bottom: 4px; }
-    .card-name { font-size: 22px; font-weight: bold; }
 
     /* --- 画面3: リザルト画面 --- */
     .result-grid {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 12px;
+      gap: 14px;
       max-width: 800px;
       margin-bottom: 24px;
     }
+
+    /* ミニカード（リザルト・図鑑 共通） */
     .mini-card {
       position: relative;
       width: 120px;
-      height: 170px;
+      aspect-ratio: 5 / 7;
       border-radius: 8px;
-      background: #334155;
-      border: 3px solid #cbd5e1;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      text-align: center;
+    }
+    @media (max-width: 480px) {
+      .result-grid .mini-card { width: 96px; }
     }
 
     /* --- 画面4: コレクション（図鑑）画面 --- */
@@ -187,29 +218,49 @@
     }
     .collection-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, 120px);
+      justify-content: center;
+      gap: 16px;
       width: 100%;
       max-width: 720px;
       max-height: 60vh;
       overflow-y: auto; /* カードが増えたらスクロールできる */
-      padding: 12px;
+      padding: 16px;
       background: rgba(15, 23, 42, 0.6);
       border-radius: 12px;
       margin-bottom: 16px;
     }
+    .collection-grid .mini-card {
+      width: 100%;
+    }
+    /* 所持カード（クリックで拡大） */
+    .mini-card.owned {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .mini-card.owned:hover,
+    .mini-card.owned:focus-visible {
+      transform: translateY(-4px) scale(1.05);
+      outline: none;
+    }
     /* 未所持カードのスタイル */
     .mini-card.unowned {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px;
       background: #1e293b;
-      border-color: #334155;
+      border: 3px solid #334155;
       color: #64748b;
-      box-shadow: none;
+      text-align: center;
     }
     /* 所持枚数バッジ */
     .count-badge {
       position: absolute;
       bottom: -8px;
       right: -8px;
+      z-index: 2;
       background: #0f172a;
       color: #facc15;
       border: 2px solid #facc15;
@@ -218,17 +269,101 @@
       font-size: 11px;
       font-weight: bold;
     }
-    /* NEW! バッジ（初獲得時用） */
-    .new-badge {
+
+    /* --- カード拡大モーダル --- */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.78);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    .modal.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .modal-content {
+      position: relative;
+      width: min(380px, 100%);
+      max-height: 94dvh;
+      overflow-y: auto;
+      padding: 44px 16px 16px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+      transform: scale(0.9);
+      transition: transform 0.25s ease;
+    }
+    .modal.open .modal-content {
+      transform: scale(1);
+    }
+    .modal-close {
       position: absolute;
-      top: -8px;
-      left: -8px;
-      background: #ef4444;
+      top: 8px;
+      right: 8px;
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 50%;
+      background: #334155;
       color: #fff;
-      border-radius: 6px;
-      padding: 2px 6px;
-      font-size: 10px;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .modal-close:hover {
+      background: #475569;
+    }
+    .modal-image-wrap {
+      width: min(100%, max(160px, calc((100dvh - 280px) * 5 / 7)));
+      aspect-ratio: 5 / 7;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+    }
+    .modal-info {
+      text-align: center;
+    }
+    .modal-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .rarity-tag {
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
       font-weight: bold;
+      color: #0f172a;
+    }
+    .rarity-tag.SR  { background: #facc15; }
+    .rarity-tag.SAR { background: linear-gradient(90deg, #f472b6, #a78bfa); }
+    .modal-name {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+    .modal-flavor {
+      margin: 0 0 10px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #cbd5e1;
+      white-space: pre-line;
+      user-select: text; /* フレーバーテキストはコピー可 */
+    }
+    .modal-count {
+      font-size: 12px;
+      font-weight: bold;
+      color: #facc15;
     }
   </style>
 </head>
@@ -273,28 +408,82 @@
     <button class="btn" onclick="switchScreen('pack')">パック開封に戻る</button>
   </div>
 
+  <!-- カード拡大モーダル -->
+  <div id="card-modal" class="modal" aria-hidden="true">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-name">
+      <button class="modal-close" id="modal-close" aria-label="閉じる">×</button>
+      <div class="modal-image-wrap" id="modal-image-wrap"></div>
+      <div class="modal-info">
+        <div class="modal-meta">
+          <span id="modal-no"></span>
+          <span id="modal-rarity" class="rarity-tag"></span>
+        </div>
+        <h3 class="modal-name" id="modal-name"></h3>
+        <p class="modal-flavor" id="modal-flavor"></p>
+        <div class="modal-count" id="modal-count"></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     /* =========================================
        2. カードデータ定義（マスタデータ）
        ========================================= */
+    // 画像を入れているフォルダ。index.html と同じ場所に置くなら "" にする
+    const IMAGE_DIR = "images/";
+
+    // rarity は "SR" / "SAR" など。抽選率は下の RARITY_RATES で設定する
+    // name と flavor は仮の文章です。好きな内容に書き換えてください
     const CARD_POOL = [
-      { id: 1, name: "スライム", rarity: 1, image: "" },
-      { id: 2, name: "ゴブリン", rarity: 1, image: "" },
-      { id: 3, name: "ファイアウルフ", rarity: 2, image: "" },
-      { id: 4, name: "アクアナイト", rarity: 2, image: "" },
-      { id: 5, name: "サンダードラゴン", rarity: 3, image: "" },
-      { id: 6, name: "エンシェントフェニックス", rarity: 4, image: "" }
+      {
+        id: 1,
+        name: "カード名（仮）0001",
+        rarity: "SAR",
+        image: IMAGE_DIR + "IMG_0001.webp",
+        flavor: "ここにフレーバーテキスト（説明文）を入れてください。"
+      },
+      {
+        id: 2,
+        name: "カード名（仮）0002",
+        rarity: "SR",
+        image: IMAGE_DIR + "IMG_0002.webp",
+        flavor: "ここにフレーバーテキスト（説明文）を入れてください。"
+      }
     ];
+
+    // 1パックの枚数
+    const PACK_SIZE = 5;
+
+    // レアリティごとの出現の重み（合計が100でなくてもOK）
+    // normal: 1〜4枚目 / last: 最後の1枚（レア確定枠）
+    const RARITY_RATES = {
+      normal: { SR: 90, SAR: 10 },
+      last:   { SR: 70, SAR: 30 }
+    };
 
     /* =========================================
        3. コレクションデータ管理（セーブ＆ロード）
        ========================================= */
-    const STORAGE_KEY = 'my_card_game_collection_v1';
-    // { [cardId]: 所持枚数 } の形式で保存する（例: { "1": 3, "5": 1 }）
-    let collectionData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    // カード構成を変えたのでキーを v2 に変更（古いテストデータが混ざらないように）
+    const STORAGE_KEY = 'my_card_game_collection_v2';
+    // { [cardId]: 所持枚数 } の形式で保存する（例: { "1": 3, "2": 1 }）
+    let collectionData = loadCollection();
+
+    function loadCollection() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
+      } catch (e) {
+        return {}; // データが壊れていてもゲームは止めない
+      }
+    }
 
     function saveCollection() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(collectionData));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(collectionData));
+      } catch (e) {
+        console.warn('セーブに失敗しました', e);
+      }
     }
 
     // 引いたカードをコレクションに追加し、初獲得(isNew)かどうかを判定する
@@ -331,34 +520,65 @@
     const btnRetry = document.getElementById('btn-retry');
 
     /* =========================================
-       5. 画面切り替え関数
+       5. 共通ヘルパー
        ========================================= */
     function switchScreen(screenName) {
       Object.values(screens).forEach(s => s.classList.remove('active'));
       screens[screenName].classList.add('active');
     }
 
+    // HTMLに埋め込む文字列のエスケープ
+    function esc(str) {
+      return String(str).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    // カード画像のHTMLを作る（画像なし／読み込み失敗時は名前入りの代替表示）
+    function cardImageHtml(card) {
+      if (!card.image) {
+        return `<div class="card-fallback">${esc(card.name)}</div>`;
+      }
+      return `<img class="card-img" src="${esc(card.image)}" alt="${esc(card.name)}" data-fallback="${esc(card.name)}" draggable="false">`;
+    }
+
+    // 画像の読み込みに失敗したら代替表示に差し替える
+    // （errorイベントはバブリングしないのでキャプチャ段階で拾う）
+    document.addEventListener('error', (e) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement) || !('fallback' in img.dataset)) return;
+      const div = document.createElement('div');
+      div.className = 'card-fallback';
+      div.textContent = img.dataset.fallback;
+      img.replaceWith(div);
+    }, true);
+
     /* =========================================
        6. ガチャ抽選ロジック
        ========================================= */
+    // 重みからレアリティを1つ選ぶ（カードが存在しないレアリティは除外）
+    function pickRarity(rates) {
+      const available = Object.entries(rates)
+        .filter(([rarity, weight]) => weight > 0 && CARD_POOL.some(c => c.rarity === rarity));
+      if (available.length === 0) return null;
+
+      const total = available.reduce((sum, [, weight]) => sum + weight, 0);
+      let roll = Math.random() * total;
+      for (const [rarity, weight] of available) {
+        roll -= weight;
+        if (roll < 0) return rarity;
+      }
+      return available[available.length - 1][0];
+    }
+
     function generatePack() {
       const pack = [];
-      for (let i = 0; i < 5; i++) {
-        const rand = Math.random() * 100;
-        let targetRarity = 1;
-        if (i === 4) {
-          if (rand < 10) targetRarity = 4;
-          else if (rand < 35) targetRarity = 3;
-          else targetRarity = 2;
-        } else {
-          if (rand < 2) targetRarity = 4;
-          else if (rand < 10) targetRarity = 3;
-          else if (rand < 35) targetRarity = 2;
-          else targetRarity = 1;
-        }
-        const candidates = CARD_POOL.filter(c => c.rarity === targetRarity);
-        const selected = candidates[Math.floor(Math.random() * candidates.length)];
-        pack.push(selected);
+      for (let i = 0; i < PACK_SIZE; i++) {
+        const rates = (i === PACK_SIZE - 1) ? RARITY_RATES.last : RARITY_RATES.normal;
+        const rarity = pickRarity(rates);
+        let candidates = CARD_POOL.filter(c => c.rarity === rarity);
+        if (candidates.length === 0) candidates = CARD_POOL; // 念のための保険
+        pack.push(candidates[Math.floor(Math.random() * candidates.length)]);
       }
       return pack;
     }
@@ -414,21 +634,13 @@
 
     function renderCurrentCard() {
       const card = drawnCards[currentCardIndex];
-      cardCounter.textContent = `${currentCardIndex + 1} / 5 枚目（タップで次へ）`;
-      const stars = '★'.repeat(card.rarity);
-      const newTag = card.isNew ? `<span style="background:#ef4444; padding:2px 8px; border-radius:4px; font-size:12px; margin-left:8px;">NEW!</span>` : '';
+      cardCounter.textContent = `${currentCardIndex + 1} / ${drawnCards.length} 枚目（タップで次へ）`;
 
-      const imageContent = card.image
-        ? `<img src="${card.image}" alt="${card.name}" style="width:100%; height:220px; object-fit:cover; border-radius:8px;">`
-        : `<div class="card-image-placeholder">画像エリア (${card.name})</div>`;
-
+      // 画像はカード完成品なので、画像だけを表示する
       cardDisplay.innerHTML = `
-        <div class="card rarity-${card.rarity}">
-          ${imageContent}
-          <div class="card-info">
-            <div class="card-rarity">${stars}${newTag}</div>
-            <div class="card-name">${card.name}</div>
-          </div>
+        <div class="card-face rarity-${esc(card.rarity)}">
+          ${card.isNew ? '<div class="new-badge large">NEW!</div>' : ''}
+          ${cardImageHtml(card)}
         </div>
       `;
     }
@@ -448,11 +660,9 @@
        ========================================= */
     function renderResult() {
       resultGrid.innerHTML = drawnCards.map(card => `
-        <div class="mini-card rarity-${card.rarity}">
+        <div class="mini-card rarity-${esc(card.rarity)}">
           ${card.isNew ? '<div class="new-badge">NEW!</div>' : ''}
-          <div style="color:#facc15;">${'★'.repeat(card.rarity)}</div>
-          <div style="font-weight:bold;">${card.name}</div>
-          <div style="font-size:10px; color:#94a3b8;">No.${String(card.id).padStart(3, '0')}</div>
+          ${cardImageHtml(card)}
         </div>
       `).join('');
     }
@@ -481,22 +691,17 @@
         const cardNo = `No.${String(card.id).padStart(3, '0')}`;
 
         if (isOwned) {
-          // 所持しているカードの表示
-          const thumb = card.image
-            ? `<img src="${card.image}" alt="${card.name}" style="width:100%; height:70px; object-fit:cover; border-radius:4px;">`
-            : `<div style="width:100%; height:70px; background:rgba(0,0,0,0.3); border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:10px; color:#94a3b8;">画像</div>`;
-
+          // 所持しているカード（クリック／Enterで拡大）
           return `
-            <div class="mini-card rarity-${card.rarity}">
-              <div style="font-size:10px; color:#94a3b8;">${cardNo}</div>
-              ${thumb}
-              <div style="font-weight:bold; font-size:11px; line-height:1.2;">${card.name}</div>
-              <div style="color:#facc15; font-size:10px;">${'★'.repeat(card.rarity)}</div>
+            <div class="mini-card owned rarity-${esc(card.rarity)}"
+                 data-card-id="${card.id}" role="button" tabindex="0"
+                 aria-label="${esc(card.name)}の詳細を見る">
+              ${cardImageHtml(card)}
               <div class="count-badge">×${count}</div>
             </div>
           `;
         } else {
-          // 未所持カードの表示（シルエット枠）
+          // 未所持カード（シルエット枠・クリック不可）
           return `
             <div class="mini-card unowned">
               <div style="font-size:10px;">${cardNo}</div>
@@ -510,6 +715,73 @@
       // 収集率の更新
       collectionStats.textContent = `収集率: ${ownedTypes} / ${CARD_POOL.length} 種類`;
     }
+
+    // 所持カードのクリック／キーボード操作（イベント委譲）
+    function handleCollectionActivate(e) {
+      const el = e.target.closest('.mini-card.owned');
+      if (!el) return;
+      openCardModal(Number(el.dataset.cardId), el);
+    }
+    collectionGrid.addEventListener('click', handleCollectionActivate);
+    collectionGrid.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleCollectionActivate(e);
+      }
+    });
+
+    /* =========================================
+       11. カード拡大モーダル
+       ========================================= */
+    const modal = document.getElementById('card-modal');
+    const modalImageWrap = document.getElementById('modal-image-wrap');
+    const modalNo = document.getElementById('modal-no');
+    const modalRarity = document.getElementById('modal-rarity');
+    const modalName = document.getElementById('modal-name');
+    const modalFlavor = document.getElementById('modal-flavor');
+    const modalCount = document.getElementById('modal-count');
+    const modalClose = document.getElementById('modal-close');
+    let lastFocusedElement = null;
+
+    function openCardModal(cardId, triggerEl) {
+      const card = CARD_POOL.find(c => c.id === cardId);
+      if (!card) return;
+      const count = collectionData[card.id] || 0;
+      if (count <= 0) return; // 未所持は開かない
+
+      lastFocusedElement = triggerEl || null;
+
+      modalImageWrap.className = `modal-image-wrap rarity-${card.rarity}`;
+      modalImageWrap.innerHTML = cardImageHtml(card);
+      modalNo.textContent = `No.${String(card.id).padStart(3, '0')}`;
+      modalRarity.textContent = card.rarity;
+      modalRarity.className = `rarity-tag ${card.rarity}`;
+      modalName.textContent = card.name;
+      modalFlavor.textContent = card.flavor || '';
+      modalFlavor.style.display = card.flavor ? '' : 'none';
+      modalCount.textContent = `所持枚数: ${count}枚`;
+
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      modalClose.focus();
+    }
+
+    function closeCardModal() {
+      if (!modal.classList.contains('open')) return;
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+      if (lastFocusedElement) lastFocusedElement.focus();
+    }
+
+    modalClose.addEventListener('click', closeCardModal);
+    // 背景（暗い部分）クリックで閉じる
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeCardModal();
+    });
+    // Escキーで閉じる
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeCardModal();
+    });
   </script>
 </body>
 </html>
