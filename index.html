@@ -125,21 +125,35 @@
     /* --- 画面1: パック開封画面 --- */
     .pack-container {
       position: relative;
-      width: 260px;
+      margin-bottom: 20px;
+      line-height: 0;
+    }
+    /* パック画像（縦横比を保ったまま、画面に収まるサイズで表示） */
+    .pack-img {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: min(300px, 75vw);
+      max-height: calc(100dvh - 130px);
+      filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.6));
+      pointer-events: none;
+    }
+    /* パック画像の読み込み失敗時の代替表示 */
+    .pack-container .card-fallback {
+      width: min(260px, 70vw);
       height: 400px;
+      font-size: 20px;
+      line-height: 1.4;
       background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      border: 4px solid #93c5fd;
       border-radius: 16px;
       box-shadow: 0 20px 40px rgba(0,0,0,0.6);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      border: 4px solid #93c5fd;
-      margin-bottom: 20px;
     }
+    /* 切り裂きゾーン（パック画像の上に重ねる）
+       位置を変えたいときは top を調整（画像の高さに対する割合） */
     .cut-zone {
       position: absolute;
-      top: 40px;
+      top: 10%;
       left: 0;
       width: 100%;
       height: 40px;
@@ -149,6 +163,7 @@
       display: flex;
       align-items: center;
       cursor: pointer;
+      line-height: normal;
     }
     .cut-progress {
       height: 100%;
@@ -372,12 +387,12 @@
   <!-- 画面1: パック開封画面 -->
   <div id="screen-pack" class="screen active">
     <div class="pack-container" id="pack-box">
+      <!-- パック画像はスクリプトで挿入される -->
+      <div id="pack-image-wrap"></div>
       <div class="cut-zone" id="cut-zone">
         <div class="cut-progress" id="cut-progress"></div>
         <div class="cut-hint">👉 右へスワイプして開封！</div>
       </div>
-      <h2>ORIGINAL PACK</h2>
-      <p>5枚入り</p>
     </div>
     <button class="btn btn-secondary" onclick="openCollection()">📖 コレクション図鑑を見る</button>
   </div>
@@ -431,6 +446,9 @@
        ========================================= */
     // 画像を入れているフォルダ。index.html と同じ場所に置くなら "" にする
     const IMAGE_DIR = "";
+
+    // パック画像（カードではないのでレアリティなし）
+    const PACK_IMAGE = IMAGE_DIR + "IMG_0003.webp";
 
     // rarity は "SR" / "SAR" など。抽選率は下の RARITY_RATES で設定する
     // name と flavor は仮の文章です。好きな内容に書き換えてください
@@ -512,6 +530,7 @@
     };
     const cutZone = document.getElementById('cut-zone');
     const cutProgress = document.getElementById('cut-progress');
+    const packImageWrap = document.getElementById('pack-image-wrap');
     const cardDisplay = document.getElementById('card-display');
     const cardCounter = document.getElementById('card-counter');
     const resultGrid = document.getElementById('result-grid');
@@ -552,6 +571,9 @@
       div.textContent = img.dataset.fallback;
       img.replaceWith(div);
     }, true);
+
+    // パック画像を表示する（読み込み失敗時は青い代替パックが出る）
+    packImageWrap.innerHTML = `<img class="pack-img" src="${esc(PACK_IMAGE)}" alt="カードパック" data-fallback="ORIGINAL PACK　5枚入り" draggable="false">`;
 
     /* =========================================
        6. ガチャ抽選ロジック
